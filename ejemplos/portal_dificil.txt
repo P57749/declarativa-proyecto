@@ -1,0 +1,31 @@
+EL PORTAL
+=========
+
+Cinco vecinos se sientan a coger fresco en cinco sillones del portal, numerados del 1 al 5 de izquierda a derecha. Cada uno tiene un nombre, una bebida preferida, una música favorita, un juego favorito y una comida favorita distintos.
+
+Nombre: Yunior, Yaima, Yusniel, Daylín, Odalys.
+Bebida: café, guarapo, malta, batido de mamey, agua de coco.
+Música: son, salsa, trova, danzón, reguetón.
+Juego: dominó, pelota, papalotes, parchís, cartas.
+Comida: congrí, tostones, yuca con mojo, tamales, croquetas.
+
+Pistas:
+  1. Quien oye trova está en algún lugar a la derecha de quien oye reguetón.
+  2. Odalys está en algún lugar a la izquierda de quien oye salsa.
+  3. Quien toma batido de mamey prefiere tostones.
+  4. Quien oye danzón no juega pelota.
+  5. Quien toma guarapo está al lado de quien juega cartas.
+  6. Quien prefiere croquetas está justo a la derecha de quien toma malta.
+  7. Quien prefiere tamales está justo a la derecha de quien juega dominó.
+  8. Quien oye trova toma guarapo.
+  9. Quien prefiere tamales está justo a la derecha de quien toma café.
+ 10. Quien prefiere tamales está al lado de quien empina papalotes.
+ 11. Yusniel se sienta en uno de los sillones de los extremos.
+ 12. Quien toma agua de coco está justo a la izquierda de quien juega parchís.
+ 13. Quien prefiere yuca con mojo se sienta en uno de los sillones de los extremos.
+ 14. Quien oye salsa está en algún lugar a la izquierda de quien prefiere tostones.
+ 15. Quien prefiere tostones está al lado de quien oye danzón.
+ 16. Yunior no prefiere tamales.
+ 17. Daylín está al lado de quien toma malta.
+
+Pregunta: ¿Quién toma guarapo?

@@ -61,7 +61,7 @@ Razonamiento paso a paso:
 
 | Opción | Valores | Por defecto |
 |---|---|---|
-| `--tema` | `laboratorio`, `barrio` | `laboratorio` |
+| `--tema` | `laboratorio`, `barrio`, `portal` | `laboratorio` |
 | `--tamano` | número de posiciones, 3–6 | 4 |
 | `--categorias` | número de categorías, 2–5 | 3 |
 | `--dificultad` | `facil`, `media`, `dificil` | cualquiera |
@@ -173,6 +173,17 @@ valor(bebida, cafe, "café", "quien toma café", "toma café").
 Para añadir un tema nuevo basta con crear otro archivo con la misma
 estructura; no hay que tocar el código.
 
+| Tema | Escenario | Categorías |
+|---|---|---|
+| `laboratorio` | Estudiantes en las computadoras de un laboratorio | nombre, lenguaje, bebida, asignatura, sistema operativo |
+| `barrio` | Vecinos en las casas de una calle | nombre, trabajo, mascota, deporte, auto |
+| `portal` | Vecinos cubanos en los sillones de un portal | nombre, provincia, bebida, música, juego, comida |
+
+El tema `portal` usa un lugar masculino ("Yaima se sienta en el tercer
+sillón"), mientras que los otros dos usan lugares femeninos ("la tercera
+computadora"). La gramática concuerda el artículo y el ordinal con el género
+que declara el tema.
+
 ## Estructura
 
 ```
@@ -188,7 +199,7 @@ src/salida.pl        contenido del enunciado, solución y explicación; salida e
 src/html.pl          exportación a HTML para imprimir
 src/tema.pl          carga de temas
 src/texto.pl         normalización y división en palabras
-temas/               vocabularios (laboratorio, barrio)
+temas/               vocabularios (laboratorio, barrio, portal)
 ejemplos/            acertijos de ejemplo
 pruebas/pruebas.pl   pruebas unitarias (plunit)
 ```

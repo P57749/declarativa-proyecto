@@ -135,6 +135,27 @@ test(ida_y_vuelta_barrio, [setup(cargar_tema(barrio)), cleanup(cargar_tema(labor
                     pista_de_texto(Texto, P2),
                     canonica(P, C), canonica(P2, C) ))).
 
+%   El tema del portal usa un lugar masculino ("el primer sillón").
+test(ida_y_vuelta_portal, [setup(cargar_tema(portal)), cleanup(cargar_tema(laboratorio))]) :-
+    Cats = [nombre-[yunior, yaima, odalys], provincia-[pinar, camaguey, santiago],
+            juego-[domino, bolas, papalote]],
+    forall(pista_posible(Cats, 3, P),
+           forall(phrase(pista(P), Palabras),
+                  ( frase(Palabras, Texto),
+                    pista_de_texto(Texto, P2),
+                    canonica(P, C), canonica(P2, C) ))).
+
+test(lugar_masculino, [setup(cargar_tema(portal)), cleanup(cargar_tema(laboratorio))]) :-
+    findall(T, ( phrase(pista(en(yaima, 3)), Ws), frase(Ws, T) ), Ts),
+    Ts == ["Yaima se sienta en el tercer sillón.",
+           "Yaima se sienta en el sillón 3.",
+           "Quien se sienta en el tercer sillón es Yaima.",
+           "Quien se sienta en el sillón 3 es Yaima."],
+    texto_pista(extremo(odalys), E),
+    E == "Odalys se sienta en uno de los sillones de los extremos.",
+    pista_de_texto("quien es de PINAR DEL RIO juega domino", P),
+    P == mismo(pinar, domino).
+
 :- end_tests(lenguaje).
 
 %   ------------------------------------------------------------------
@@ -161,6 +182,14 @@ test(reproducible) :-
 test(dificultad_pedida, [forall(member(D, [facil, media, dificil]))]) :-
     generado(7, [tamano(4), categorias(3), dificultad(D)], A),
     dificultad(A, D).
+
+test(tema_portal) :-
+    cargar_tema(portal),
+    generar([semilla(1), tamano(6), categorias(5), dificultad(media)],
+            acertijo(portal, Cats, Pistas, Sol)),
+    solucion_unica(Cats, Pistas, U),
+    msort(U, X), msort(Sol, X),
+    cargar_tema(laboratorio).
 
 test(tema_barrio) :-
     cargar_tema(barrio),
