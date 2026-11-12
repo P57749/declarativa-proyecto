@@ -1,0 +1,16 @@
+Un acertijo escrito a mano (no generado), para mostrar que el lector
+entiende distintas formas de decir lo mismo.
+
+Nombre: Ana, Luis, Marta.
+Bebida: café, té, jugo.
+Sistema: Linux, Windows, macOS.
+
+Pistas:
+1. Ana no usa la primera computadora.
+2. Quien toma té está justo a la derecha de Luis.
+3. Quien usa Linux está al lado de Marta.
+4. Luis toma café.
+5. Quien usa la computadora 3 usa macOS.
+6. Marta está en algún lugar a la izquierda de quien toma jugo.
+
+Pregunta: ¿Quién usa Windows?

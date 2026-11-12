@@ -1,12 +1,38 @@
-# HorarioLP
+# EnigmaLP
 
-Generador de horarios académicos mediante programación lógica con
-restricciones. Proyecto final de la asignatura Programación Declarativa.
+Generador de acertijos lógicos con solución única, en Prolog. Proyecto final
+de la asignatura Programación Declarativa.
 
-El programa no dice *cómo* construir un horario: describe *qué* es un horario
-válido (sin choques de grupo, profesor ni local, respetando capacidades y
-disponibilidad...) y deja que el motor de Prolog y CLP(FD) encuentren una
-solución. Ver la propuesta completa en [PROPUESTA.md](PROPUESTA.md).
+EnigmaLP **crea** acertijos de tipo "Einstein" en español, garantiza que
+tienen una única solución y que ninguna pista sobra, y estima su dificultad.
+También **lee** acertijos escritos en español, los resuelve y **explica el
+razonamiento** paso a paso. La propuesta completa está en
+[PROPUESTA.md](PROPUESTA.md).
+
+```
+EL LABORATORIO
+==============
+
+Cuatro estudiantes trabajan en cuatro computadoras colocadas en fila y
+numeradas del 1 al 4, de izquierda a derecha. Cada uno tiene un nombre, un
+lenguaje de programación favorito y una asignatura preferida distintos.
+
+Nombre: Ana, Marta, Jorge, Pablo.
+Lenguaje: Prolog, Haskell, Python, C.
+Asignatura: Lógica, Álgebra, Redes, IA.
+
+Pistas:
+  1. Quien programa en Prolog está en algún lugar a la derecha de Marta.
+  2. Quien programa en Haskell es Pablo.
+  3. Marta usa la segunda computadora.
+  ...
+
+Razonamiento paso a paso:
+   1. [fácil] Por la pista 3, Marta está en la computadora 2.
+   2. [fácil] Como Marta está en la computadora 2, nadie más de su categoría
+      puede estar allí: Ana, Jorge y Pablo no están en la computadora 2.
+   ...
+```
 
 ## Requisitos
 
@@ -14,97 +40,136 @@ solución. Ver la propuesta completa en [PROPUESTA.md](PROPUESTA.md).
 
 ## Uso
 
-Generar y mostrar el horario de un archivo de datos:
-
 ```sh
-./horariolp ejemplos/facultad.pl
-# equivalente a:  swipl horario.pl -- ejemplos/facultad.pl
+# Generar un acertijo (opciones: todas son opcionales)
+./enigma generar --tema laboratorio --tamano 4 --categorias 3 \
+                 --dificultad media --semilla 7 --solucion --explicacion
+
+# Guardar un acertijo y resolverlo después
+./enigma generar --dificultad dificil > acertijo.txt
+./enigma resolver acertijo.txt --explicacion
+
+# Resolver un acertijo escrito a mano
+./enigma resolver ejemplos/escrito_a_mano.txt --explicacion
+
+# Ver los temas disponibles
+./enigma temas
 ```
 
-Modo interactivo, para hacer consultas sobre el horario generado:
+| Opción | Valores | Por defecto |
+|---|---|---|
+| `--tema` | `laboratorio`, `barrio` | `laboratorio` |
+| `--tamano` | número de posiciones, 3–6 | 4 |
+| `--categorias` | número de categorías, 2–5 | 3 |
+| `--dificultad` | `facil`, `media`, `dificil` | cualquiera |
+| `--semilla` | entero (el mismo número da el mismo acertijo) | al azar |
+| `--solucion` | muestra la solución y la respuesta | — |
+| `--explicacion` | muestra el razonamiento paso a paso | — |
 
-```sh
-swipl horario.pl
-```
+`swipl enigma.pl` (sin argumentos) abre el modo interactivo:
 
 ```prolog
-?- cargar_datos('ejemplos/facultad.pl'), generar_horario.
-?- mostrar_horario_grupo(c311).
-?- mostrar_horario_profesor(ana).
-?- clases_grupo_dia(c312, martes, Clases).
-?- locales_libres(jueves, 3, Libres).
-?- profesor_libre(sofia, Dia, Turno).
-?- carga_profesor(P, N).
-?- clase(G, viernes, T, pd, conferencia, L).
-?- horario_valido.
+?- cargar_tema(laboratorio).
+?- generar([tamano(4), dificultad(media), semilla(1)], A).
+?- phrase(pista(P), [ana, programa, en, prolog]).        % texto -> pista
+?- phrase(pista(izquierda(ana, cafe)), Palabras).        % pista -> texto
+?- texto_pista_variado(antes(c, rust), T).
+?- pistas_verdaderas([nombre-[ana,luis], bebida-[cafe,te]],
+                     [ana-1, luis-2, cafe-2, te-1], Ps).
 ```
 
-Ejecutar las pruebas:
+Pruebas:
 
 ```sh
 swipl -g run_tests -t halt pruebas/pruebas.pl
 ```
 
-## Archivos de datos
+## Cómo funciona
 
-Son hechos de Prolog. También se admiten reglas y variables anónimas, lo que
-permite escribir los datos de forma compacta:
+### Una sola definición para cada pista
+
+El significado de cada pista se escribe **una vez**, en `significa/3`
+(`src/pistas.pl`), como restricciones CLP(FD) sobre la posición de cada valor:
 
 ```prolog
-max_clases_dia(4).                      % opcional
-dias([lunes, martes, miercoles]).       % opcional (por defecto lunes-viernes)
-turnos(['8:00', '9:30', '11:00']).      % opcional (por defecto 6 turnos)
-
-grupo(c311, 30).                        % grupo(Id, Estudiantes)
-local(aula1, 40, aula).                 % local(Id, Capacidad, aula|laboratorio)
-asignatura(pd, "Programación Declarativa").
-profesor(ana, "Ana López").
-
-% necesita(Asignatura, Grupo, Tipo, Cantidad)
-% Tipo: conferencia | clase_practica | laboratorio
-necesita(pd, G, conferencia, 2) :- grupo(G, _).   % para todos los grupos
-
-% imparte(Profesor, Asignatura, Grupo, Tipo)
-imparte(ana, pd, _, conferencia).       % "_" = a cualquier grupo
-
-% no_disponible(Profesor, Dia, Turno)
-no_disponible(ana, lunes, _).           % ningún turno del lunes
-no_disponible(ana, _, T) :- T >= 5.     % nunca por la tarde
+significa(izquierda(A, B), S, _) :- pos(A, S, X), pos(B, S, Y), X + 1 #= Y.
+significa(vecinos(A, B), S, _)   :- pos(A, S, X), pos(B, S, Y), abs(X - Y) #= 1.
 ```
 
-Ejemplos incluidos:
+Esa misma definición se usa para:
 
-| Archivo | Contenido |
+- **comprobar** una pista en una solución (con posiciones enteras);
+- **generar** todas las pistas verdaderas de una solución (generar y
+  comprobar);
+- **resolver** el acertijo con CLP(FD) (con posiciones variables);
+- **razonar** como una persona: el razonador comprueba qué posiciones
+  siguen siendo compatibles con cada pista.
+
+### Generación
+
+1. Se inventa al azar una solución oculta.
+2. Se calculan todas las pistas verdaderas en esa solución.
+3. Se añaden pistas al azar, con pesos que dependen de la dificultad, hasta
+   que el resolutor encuentra **exactamente una** solución.
+4. Se quitan una a una las pistas que sobran (si sin ella la solución sigue
+   siendo única). El resultado es **irredundante**.
+5. Si se pidió una dificultad, se repite hasta que el razonador clasifica
+   el acertijo en ese nivel.
+
+### Gramática bidireccional
+
+`src/lenguaje.pl` contiene una gramática DCG que se usa en los dos sentidos:
+para escribir las pistas en español y para entender pistas escritas por una
+persona. Admite varias redacciones de la misma pista ("A está justo a la
+izquierda de B" / "B está justo a la derecha de A", "la tercera computadora"
+/ "la computadora 3"), contrae "de el" en "del" y no distingue mayúsculas ni
+tildes al leer.
+
+### Razonador y dificultad
+
+`src/razonador.pl` resuelve como lo haría una persona con lápiz y papel:
+mantiene las posiciones posibles de cada valor y aplica siempre la regla más
+sencilla que permita avanzar.
+
+| Nivel | Reglas |
 |---|---|
-| `ejemplos/facultad.pl` | Tercer año: 3 grupos, 5 asignaturas, 8 profesores, 5 locales |
-| `ejemplos/pequeno.pl` | Un grupo con calendario reducido |
-| `ejemplos/imposible.pl` | Caso sin solución |
+| Fácil | Pistas sobre una posición; un lugar ocupado no puede tener otro valor de la misma categoría; único lugar posible; pistas "mismo" y "distinto" |
+| Media | Pistas espaciales: izquierda, antes, al lado, no al lado |
+| Difícil | Reducción al absurdo: suponer una posición y llegar a una contradicción |
+| Experto | No se puede resolver con las reglas anteriores |
 
-## Restricciones
+La dificultad del acertijo es el nivel más alto que hizo falta.
 
-| Restricción | Formulación en CLP(FD) |
-|---|---|
-| Disponibilidad de profesores | Reducción del dominio de la franja (`in`) |
-| Un grupo no tiene dos clases a la vez | `all_distinct/1` sobre las franjas del grupo |
-| Un profesor no da dos clases a la vez | `all_distinct/1` sobre las franjas del profesor |
-| Un local no se usa dos veces a la vez | `all_different/1` sobre la clave `Franja * NumLocales + Local` |
-| Tipo y capacidad del local | Dominio de la variable `Local` |
-| Sesiones del mismo tipo en días distintos | `all_distinct/1` sobre `(Franja - 1) // TurnosPorDía` |
-| Máximo de clases por día | `global_cardinality/2` sobre los días |
-| Capacidad de locales por franja (redundante) | `global_cardinality/2` (condición de Hall) |
-| Rotura de simetrías | `chain/2` con `#<` |
+## Temas
+
+Un tema es un archivo de hechos en `temas/` con el escenario, las categorías
+y la forma de nombrar cada valor en español:
+
+```prolog
+lugar(computadora, computadoras, f).
+en_lugar("usa").
+categoria(bebida, "Bebida", "una bebida preferida").
+valor(bebida, cafe, "café", "quien toma café", "toma café").
+```
+
+Para añadir un tema nuevo basta con crear otro archivo con la misma
+estructura; no hay que tocar el código.
 
 ## Estructura
 
 ```
-horario.pl            punto de entrada (línea de comandos y modo interactivo)
-horariolp             script de ejecución
-src/kb.pl             base de conocimiento, carga y validación de datos, calendario
-src/modelo.pl         variables de decisión (franja y local de cada sesión)
-src/restricciones.pl  restricciones duras
-src/resolver.pl       búsqueda (labeling) y almacenamiento del horario
-src/consultas.pl      consultas y verificador independiente del horario
-src/salida.pl         tablas en consola
-ejemplos/             archivos de datos
-pruebas/pruebas.pl    pruebas unitarias (plunit)
+enigma.pl            punto de entrada (línea de comandos y modo interactivo)
+enigma               script de ejecución
+src/pistas.pl        significado de las pistas y pistas posibles
+src/resolutor.pl     resolución y conteo de soluciones con CLP(FD)
+src/generador.pl     generación, unicidad, minimización y dificultad
+src/razonador.pl     razonamiento paso a paso y clasificación por dificultad
+src/lenguaje.pl      gramática DCG bidireccional
+src/lector.pl        lectura de acertijos escritos en español
+src/salida.pl        enunciado, solución y explicación en texto
+src/tema.pl          carga de temas
+src/texto.pl         normalización y división en palabras
+temas/               vocabularios (laboratorio, barrio)
+ejemplos/            acertijos de ejemplo
+pruebas/pruebas.pl   pruebas unitarias (plunit)
 ```

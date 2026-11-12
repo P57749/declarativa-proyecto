@@ -1,0 +1,29 @@
+EL LABORATORIO
+==============
+
+Cinco estudiantes trabajan en cinco computadoras colocadas en fila y numeradas del 1 al 5, de izquierda a derecha. Cada uno tiene un nombre, un lenguaje de programación favorito, una bebida preferida y un sistema operativo distintos.
+
+Nombre: Ana, Luis, Jorge, Elena, Pablo.
+Lenguaje: Prolog, Python, C, Java, Rust.
+Bebida: café, té, jugo, refresco, batido.
+Sistema: Linux, Windows, BSD, Android, Haiku.
+
+Pistas:
+  1. Quien programa en Prolog está al lado de quien usa Android.
+  2. Quien toma batido no está al lado de quien usa Haiku.
+  3. Quien toma refresco está al lado de quien usa Haiku.
+  4. Quien toma jugo está en algún lugar a la izquierda de quien programa en Java.
+  5. Quien usa Windows está justo a la izquierda de quien usa BSD.
+  6. Quien programa en C no es Ana.
+  7. Quien toma batido está en algún lugar a la derecha de quien toma café.
+  8. Ana está al lado de Jorge.
+  9. Pablo está justo a la derecha de quien toma jugo.
+ 10. Quien toma batido está en algún lugar a la izquierda de quien toma refresco.
+ 11. Quien usa Haiku está al lado de quien programa en Java.
+ 12. Quien usa Haiku está al lado de quien usa Linux.
+ 13. Quien programa en Rust está justo a la izquierda de quien usa Windows.
+ 14. Quien programa en Python está en algún lugar a la izquierda de Ana.
+ 15. Pablo no está al lado de Luis.
+ 16. Ana está justo a la izquierda de quien programa en Java.
+
+Pregunta: ¿Quién programa en Python?

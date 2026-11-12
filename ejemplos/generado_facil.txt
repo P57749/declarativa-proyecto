@@ -1,0 +1,21 @@
+LA CALLE
+========
+
+Cuatro vecinos viven en cuatro casas de una misma calle, numeradas del 1 al 4 de izquierda a derecha. Cada uno tiene un nombre, un lugar de trabajo y una mascota distintos.
+
+Nombre: Carlos, Rosa, Diego, Sara.
+Trabajo: hospital, escuela, taller, restaurante.
+Mascota: perro, pez, conejo, tortuga.
+
+Pistas:
+  1. Quien vive en la casa 2 tiene un pez.
+  2. Sara trabaja en la escuela.
+  3. Quien tiene un conejo vive en la casa 4.
+  4. Quien trabaja en la escuela tiene una tortuga.
+  5. Quien trabaja en el restaurante es Diego.
+  6. Quien trabaja en el hospital vive en la cuarta casa.
+  7. Diego tiene un pez.
+  8. Quien vive en la casa 1 trabaja en la escuela.
+  9. Quien vive en la cuarta casa no es Rosa.
+
+Pregunta: ¿Quién tiene una tortuga?

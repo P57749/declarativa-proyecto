@@ -8,112 +8,125 @@
 
 ## Título
 
-**HorarioLP: Generador de horarios académicos mediante programación lógica con restricciones**
+**EnigmaLP: generador de acertijos lógicos con solución única**
 
 ## Descripción
 
-Cada semestre, la facultad debe construir el horario de clases: asignar a cada
-asignatura un turno, un día, un local y un profesor, sin que existan choques y
-respetando las preferencias y limitaciones de cada parte. Es un problema
-combinatorio clásico (NP-difícil) que resulta muy tedioso de resolver a mano.
+Los acertijos de tipo "Einstein" (o "de la cebra") presentan un grupo de
+personas en posiciones consecutivas y una serie de pistas como:
 
-El proyecto consiste en un sistema en Prolog que **describe** el problema (qué
-es un horario válido) en lugar de **programar** cómo construirlo. El usuario
-escribe los datos y las reglas en un pequeño lenguaje en español, por ejemplo:
+> Ana programa en Prolog.
+> Quien toma café está justo a la izquierda de quien programa en Haskell.
+> Luis no usa la primera computadora.
 
-```
-asignatura "Programación Declarativa" para grupo C311 con 2 conferencias y 1 clase práctica.
-profesor "Ana López" imparte "Programación Declarativa".
-profesor "Ana López" no puede los lunes.
-local "Aula 3" tiene capacidad 40.
-evitar huecos para el grupo C311.
-```
-
-y el sistema genera un horario válido (u óptimo según los criterios definidos),
-o explica qué restricciones hacen imposible encontrar uno.
+A partir de las pistas hay que deducir qué atributos corresponden a cada
+posición. Lo habitual es escribir programas que **resuelven** estos acertijos;
+este proyecto los **genera**: construye acertijos nuevos, en español, que
+tienen **una única solución** y un número **mínimo** de pistas, y estima su
+dificultad. Además, el mismo sistema puede leer un acertijo escrito en español,
+resolverlo y **explicar paso a paso** el razonamiento que lleva a la solución.
 
 ## Objetivos
 
-1. Modelar el problema de confección de horarios de forma declarativa.
-2. Resolverlo con **CLP(FD)** (programación lógica con restricciones sobre
-   dominios finitos).
-3. Permitir especificar el problema mediante un lenguaje propio analizado con
-   **DCG** (gramáticas de cláusulas definidas).
-4. Distinguir entre restricciones **duras** (obligatorias) y **blandas**
-   (preferencias) y optimizar estas últimas.
-5. Explicar los casos sin solución, indicando el conjunto de restricciones en
-   conflicto.
+1. Definir el significado de cada tipo de pista una sola vez y usar esa misma
+   definición para **comprobar**, **generar** y **resolver**.
+2. Generar acertijos con solución única y conjunto de pistas irredundante
+   (si se quita cualquier pista, deja de haber una única solución).
+3. Traducir las pistas a español y el español a pistas con **una única
+   gramática DCG** usada en ambos sentidos.
+4. Resolver los acertijos como lo haría una persona, con reglas de deducción
+   de distinta dificultad, y producir una explicación legible.
+5. Clasificar los acertijos por dificultad (fácil, media, difícil) y permitir
+   generar uno del nivel pedido.
+
+## Funcionamiento
+
+```
+             tema (vocabulario)                   texto en español
+                    │                                   │
+                    ▼                                   ▼
+   solución aleatoria ──► pistas verdaderas      analizador (DCG)
+                                │                       │
+                                ▼                       ▼
+            añadir pistas hasta que la solución sea única (CLP(FD))
+                                │
+                                ▼
+          eliminar pistas redundantes ──► acertijo mínimo
+                                │
+                ┌───────────────┼────────────────┐
+                ▼               ▼                ▼
+        texto en español   razonador humano   solución
+            (DCG)          (explicación y
+                            dificultad)
+```
+
+1. **Solución oculta:** se elige al azar una asignación de valores a
+   posiciones (una permutación por categoría).
+2. **Pistas candidatas:** se enumeran todas las pistas posibles y se filtran
+   las que son verdaderas en la solución (generar y comprobar).
+3. **Unicidad:** se añaden pistas al azar hasta que el resolutor CLP(FD)
+   encuentra exactamente una solución.
+4. **Minimización:** se intenta quitar cada pista; si la solución sigue siendo
+   única, la pista sobraba y se elimina.
+5. **Dificultad:** un razonador que imita a una persona intenta resolver el
+   acertijo con reglas de nivel creciente. El nivel más alto necesario
+   determina la dificultad.
+
+## Tipos de pistas
+
+| Pista | Ejemplo en español |
+|---|---|
+| `mismo(A, B)` | Ana programa en Prolog. |
+| `distinto(A, B)` | Ana no toma café. |
+| `en(A, P)` / `no_en(A, P)` | Luis (no) usa la primera computadora. |
+| `extremo(A)` | Marta usa una de las computadoras de los extremos. |
+| `izquierda(A, B)` | Quien toma té está justo a la izquierda de Luis. |
+| `antes(A, B)` | Ana está en algún lugar a la izquierda de quien toma café. |
+| `vecinos(A, B)` / `no_vecinos(A, B)` | Ana (no) está al lado de quien programa en C. |
+
+## Razonamiento explicado
+
+| Nivel | Reglas | Ejemplo de explicación |
+|---|---|---|
+| Fácil | Pistas directas, eliminación en filas y columnas | "Por la pista 3, Luis no usa la computadora 1." |
+| Media | Propagación de pistas relacionales | "Por la pista 5, quien toma té no puede estar en la computadora 4, porque a su derecha no puede haber nadie que programe en C." |
+| Difícil | Razonamiento por reducción al absurdo | "Si Ana usara la computadora 2, entonces… contradicción. Por tanto, Ana no usa la computadora 2." |
 
 ## Conceptos de programación declarativa que se demuestran
 
 | Concepto | Dónde se aplica |
 |---|---|
-| Hechos y reglas, base de conocimiento | Representación de asignaturas, grupos, profesores, locales |
-| Unificación y backtracking | Búsqueda de asignaciones y consultas sobre el horario |
-| Recursión y procesamiento de listas | Construcción y recorrido de las sesiones |
-| CLP(FD): `all_different`, `#\=`, `global_cardinality`, `labeling` | Restricciones de no solapamiento, capacidad, disponibilidad |
-| Optimización declarativa (`labeling([min(Costo)])`) | Minimizar huecos y violaciones de preferencias |
-| DCG (gramáticas) | Analizador del lenguaje de especificación en español |
-| Metaprogramación (`assert`, `call`, meta-predicados) | Carga dinámica de la especificación y reglas genéricas |
-| Negación por fallo | Detección y explicación de conflictos |
+| Relaciones reversibles | Un mismo predicado comprueba, genera y restringe pistas |
+| Generar y comprobar, backtracking | Enumeración de pistas verdaderas |
+| CLP(FD) | Comprobación de solución única y resolución |
+| DCG bidireccional | Pistas ↔ español con la misma gramática |
+| Metaprogramación | Reglas de deducción como datos, registro de la explicación |
+| Recursión y listas, conjuntos ordenados | Razonador, dominios de posibilidades |
+| Negación por fallo | Minimización (una pista sobra si *no* hay otra solución sin ella) |
 
-## Funcionalidades
+## Alcance
 
-**Alcance mínimo (garantizado):**
+**Mínimo (garantizado):**
 
-- Base de conocimiento con asignaturas, grupos, profesores, locales y turnos.
-- Restricciones duras:
-  - un profesor no puede estar en dos lugares a la vez;
-  - un grupo no puede tener dos clases a la vez;
-  - un local no puede usarse dos veces en el mismo turno;
-  - la capacidad del local debe ser suficiente para el grupo;
-  - disponibilidad de los profesores.
-- Generación del horario y su visualización como tabla en consola.
-- Consultas sobre el horario generado (¿qué clases tiene el grupo X el martes?,
-  ¿qué locales están libres el jueves en el tercer turno?).
+- Generación de acertijos con solución única y pistas irredundantes.
+- Resolución con CLP(FD).
+- Pistas en español (generación) mediante DCG.
+- Al menos dos temas (vocabularios) distintos.
+- Pruebas unitarias.
 
-**Alcance extendido:**
+**Extendido:**
 
-- Lenguaje de especificación en español analizado con DCG.
-- Restricciones blandas con pesos (evitar huecos, preferencia de turnos,
-  no más de N turnos seguidos) y optimización.
-- Explicación de infactibilidad (subconjunto mínimo de restricciones en
-  conflicto).
-- Exportación del horario a HTML.
-
-## Arquitectura
-
-```
-especificación (.hor)  ──►  parser (DCG)  ──►  base de conocimiento
-                                                      │
-                                                      ▼
-                                   modelo CLP(FD): variables y restricciones
-                                                      │
-                                                      ▼
-                                       búsqueda / optimización (labeling)
-                                                      │
-                                                      ▼
-                         horario  ──►  consultas · tabla en consola · HTML
-```
-
-Módulos previstos: `parser.pl`, `modelo.pl`, `restricciones.pl`,
-`optimizacion.pl`, `explicacion.pl`, `consultas.pl`, `salida.pl`, más un
-conjunto de ejemplos y pruebas unitarias (`plunit`).
+- Análisis de acertijos escritos en español (la misma DCG en sentido inverso).
+- Razonador con explicación paso a paso y clasificación por dificultad.
+- Generación de acertijos de una dificultad pedida.
+- Exportación del acertijo para imprimir (HTML).
 
 ## Cronograma
 
 | Semana | Actividad |
 |---|---|
-| 10 (9–15 nov) | Aprobación de la propuesta. Base de conocimiento y modelo de datos. |
-| 11 (16–22 nov) | Restricciones duras con CLP(FD) y generación del horario. |
-| 12 (23–29 nov) | Visualización y consultas. Lenguaje de especificación (DCG). |
-| 13 (30 nov–6 dic) | Restricciones blandas, optimización y explicación de conflictos. |
-| 14–15 (7–11 dic) | Pruebas, documentación, ejemplos y preparación de la exposición. |
-
-## Por qué este proyecto
-
-- Es un problema real y cercano (el propio horario de la carrera).
-- Muestra la ventaja central del paradigma: se describe **qué** es una solución
-  y el motor de inferencia se encarga de **cómo** encontrarla.
-- Combina varias técnicas del curso (lógica, recursión, gramáticas,
-  restricciones) en una sola aplicación coherente.
+| 11 (12–15 nov) | Aprobación. Representación, significado de las pistas, resolutor CLP(FD). |
+| 12 (16–22 nov) | Generador: unicidad y minimización. Gramática DCG y temas. |
+| 13 (23–29 nov) | Razonador con explicaciones y clasificación por dificultad. |
+| 14 (30 nov–6 dic) | Lectura de acertijos en español, exportación y pruebas. |
+| 15 (7–11 dic) | Documentación, ejemplos y preparación de la exposición. |

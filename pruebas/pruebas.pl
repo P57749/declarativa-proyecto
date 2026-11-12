@@ -1,207 +1,228 @@
 :- encoding(utf8).
 
-/*  Pruebas unitarias de HorarioLP.
+/*  Pruebas unitarias de EnigmaLP.
 
     Ejecutar con:   swipl -g run_tests -t halt pruebas/pruebas.pl
 */
 
-:- use_module('../src/kb').
-:- use_module('../src/modelo').
-:- use_module('../src/restricciones').
-:- use_module('../src/resolver').
-:- use_module('../src/consultas').
+:- use_module('../src/texto').
+:- use_module('../src/tema').
+:- use_module('../src/pistas').
+:- use_module('../src/resolutor').
+:- use_module('../src/generador').
+:- use_module('../src/razonador').
+:- use_module('../src/lenguaje').
+:- use_module('../src/lector').
+:- use_module('../src/salida').
 :- use_module(library(plunit)).
 :- use_module(library(lists)).
+:- use_module(library(apply)).
 
-ejemplo(Nombre, Ruta) :-
-    source_file(ejemplo(_, _), Este),
-    file_directory_name(Este, Dir),
-    format(atom(Ruta), "~w/../ejemplos/~w.pl", [Dir, Nombre]).
+%   Un acertijo pequeño escrito a mano: 3 posiciones, 2 categorías.
+cats_ejemplo([nombre-[ana, luis, marta], bebida-[cafe, te, jugo]]).
 
-cargar(Nombre) :-
-    ejemplo(Nombre, Ruta),
-    cargar_datos(Ruta).
+semillas([1, 2, 3, 4, 5, 6, 7, 8]).
 
-con_datos(Clausulas) :-
-    limpiar_datos,
-    maplist(agregar_hecho, Clausulas).
+generado(Semilla, Opciones, Acertijo) :-
+    cargar_tema(laboratorio),
+    generar([semilla(Semilla)|Opciones], Acertijo).
 
 %   ------------------------------------------------------------------
 
-:- begin_tests(calendario).
+:- begin_tests(texto).
 
-test(franja_ida_y_vuelta, [nondet]) :-
-    limpiar_datos,
-    franja(F, martes, 3),
-    F == 9,
-    franja(9, Dia, Turno),
-    Dia == martes, Turno == 3.
+test(normalizar) :-
+    normalizar("Álgebra y CAFÉ", N),
+    N == 'algebra y cafe'.
 
-test(num_franjas_por_defecto) :-
-    limpiar_datos,
-    num_franjas(30).
+test(palabras) :-
+    palabras("¿Quién toma té? Ana, claro.", Ps),
+    Ps == [quien, toma, te, ana, claro].
 
-test(calendario_propio) :-
-    cargar(pequeno),
-    num_franjas(9).
+test(enumerar) :-
+    enumerar([a, b, c], "y", S),
+    S == "a, b y c".
 
-:- end_tests(calendario).
+:- end_tests(texto).
 
 %   ------------------------------------------------------------------
 
-:- begin_tests(carga).
+:- begin_tests(pistas).
 
-test(clausula_desconocida, [throws(error(horario(clausula_desconocida(foo(1))), _))]) :-
-    agregar_hecho(foo(1)).
+test(comprobar_en_solucion) :-
+    S = [ana-1, luis-2, cafe-2, te-1],
+    verdadera(mismo(luis, cafe), S, 2),
+    verdadera(izquierda(ana, luis), S, 2),
+    verdadera(extremo(te), S, 2),
+    \+ verdadera(vecinos(ana, te), S, 2),
+    \+ verdadera(antes(luis, ana), S, 2).
 
-test(tipo_de_clase_invalido, [throws(error(horario(dato_invalido(_)), _))]) :-
-    agregar_hecho(necesita(md, c111, seminario, 1)).
+test(generar_y_comprobar) :-
+    cats_ejemplo(Cats),
+    S = [ana-1, luis-2, marta-3, cafe-2, te-3, jugo-1],
+    pistas_verdaderas(Cats, S, Pistas),
+    memberchk(mismo(luis, cafe), Pistas),
+    memberchk(en(marta, 3), Pistas),
+    memberchk(izquierda(jugo, cafe), Pistas),
+    \+ memberchk(mismo(ana, cafe), Pistas),
+    forall(member(P, Pistas), verdadera(P, S, 3)).
 
-test(reglas_en_los_datos, [nondet]) :-
-    cargar(imposible),
-    no_disponible(rosa, martes, 1),
-    no_disponible(rosa, lunes, 3),
-    \+ no_disponible(rosa, lunes, 1).
+test(canonica) :-
+    canonica(mismo(te, ana), C1), C1 == mismo(ana, te),
+    canonica(izquierda(te, ana), C2), C2 == izquierda(te, ana).
 
-:- end_tests(carga).
-
-%   ------------------------------------------------------------------
-
-:- begin_tests(generacion).
-
-test(ejemplo_pequeno) :-
-    cargar(pequeno),
-    generar_horario,
-    horario_valido.
-
-test(ejemplo_facultad) :-
-    cargar(facultad),
-    generar_horario,
-    horario_valido.
-
-test(ejemplo_imposible, [fail]) :-
-    cargar(imposible),
-    generar_horario.
-
-test(sin_profesor, [throws(error(horario(sin_profesor(md, c111, conferencia)), _))]) :-
-    con_datos([ grupo(c111, 20),
-                local(aula1, 30, aula),
-                necesita(md, c111, conferencia, 1) ]),
-    generar_horario.
-
-test(sin_local_por_capacidad, [throws(error(horario(sin_local(md, c111, conferencia)), _))]) :-
-    con_datos([ grupo(c111, 50),
-                local(aula1, 30, aula),
-                profesor(rosa, "Rosa"),
-                imparte(rosa, md, _, _),
-                necesita(md, c111, conferencia, 1) ]),
-    generar_horario.
-
-test(laboratorio_en_laboratorio) :-
-    cargar(pequeno),
-    generar_horario,
-    forall(asignada(_, _, laboratorio, _, _, _, _, L),
-           local(L, _, laboratorio)).
-
-test(disponibilidad_respetada) :-
-    cargar(pequeno),
-    generar_horario,
-    \+ asignada(_, _, _, _, rosa, lunes, _, _).
-
-test(limite_diario) :-
-    con_datos([ max_clases_dia(1),
-                dias([lunes, martes]),
-                grupo(g, 10),
-                local(a, 10, aula),
-                profesor(p, "P"),
-                imparte(p, x, _, _),
-                necesita(x, g, conferencia, 1),
-                necesita(x, g, clase_practica, 1) ]),
-    generar_horario,
-    \+ ( asignada(_, g, _, K1, _, D, _, _),
-         asignada(_, g, _, K2, _, D, _, _),
-         K1 \== K2 ).
-
-test(limite_diario_imposible, [fail]) :-
-    con_datos([ max_clases_dia(1),
-                dias([lunes]),
-                grupo(g, 10),
-                local(a, 10, aula),
-                profesor(p, "P"),
-                imparte(p, x, _, _),
-                necesita(x, g, conferencia, 1),
-                necesita(x, g, clase_practica, 1) ]),
-    generar_horario.
-
-test(un_solo_local_para_dos_grupos) :-
-    con_datos([ dias([lunes]),
-                turnos(['8:00', '9:30']),
-                grupo(g1, 10),
-                grupo(g2, 10),
-                local(a, 20, aula),
-                profesor(p1, "P1"),
-                profesor(p2, "P2"),
-                imparte(p1, x, g1, _),
-                imparte(p2, x, g2, _),
-                necesita(x, g1, conferencia, 1),
-                necesita(x, g2, conferencia, 1) ]),
-    generar_horario,
-    horario_valido.
-
-test(un_solo_local_insuficiente, [fail]) :-
-    con_datos([ dias([lunes]),
-                turnos(['8:00']),
-                grupo(g1, 10),
-                grupo(g2, 10),
-                local(a, 20, aula),
-                profesor(p1, "P1"),
-                profesor(p2, "P2"),
-                imparte(p1, x, g1, _),
-                imparte(p2, x, g2, _),
-                necesita(x, g1, conferencia, 1),
-                necesita(x, g2, conferencia, 1) ]),
-    generar_horario.
-
-:- end_tests(generacion).
+:- end_tests(pistas).
 
 %   ------------------------------------------------------------------
 
-:- begin_tests(consultas).
+:- begin_tests(resolutor).
 
-test(clases_por_dia) :-
-    cargar(pequeno),
-    generar_horario,
-    findall(N, ( member(D, [lunes, martes, miercoles]),
-                 clases_grupo_dia(c111, D, Cs),
-                 length(Cs, N) ),
-            Ns),
-    sum_list(Ns, 7).
+test(unica) :-
+    cats_ejemplo(Cats),
+    solucion_unica(Cats, [en(ana, 1), izquierda(luis, marta), mismo(ana, jugo),
+                          vecinos(te, ana)], S),
+    msort(S, Ord),
+    Ord == [ana-1, cafe-3, jugo-1, luis-2, marta-3, te-2].
 
-test(carga_docente) :-
-    cargar(pequeno),
-    generar_horario,
-    carga_profesor(rosa, 3),
-    carga_profesor(tomas, 4).
+test(sin_solucion) :-
+    cats_ejemplo(Cats),
+    num_soluciones(Cats, [en(ana, 1), en(ana, 2)], 2, 0).
 
-test(locales_libres) :-
-    cargar(pequeno),
-    generar_horario,
-    forall(( member(D, [lunes, martes, miercoles]), between(1, 3, T) ),
-           ( locales_libres(D, T, Libres),
-             aggregate_all(count, asignada(_, _, _, _, _, D, T, _), Ocupados),
-             length(Libres, NL),
-             NL + Ocupados =:= 2 )).
+test(varias_soluciones) :-
+    cats_ejemplo(Cats),
+    num_soluciones(Cats, [en(ana, 1)], 2, 2).
 
-test(verificador_detecta_choque, [nondet]) :-
-    cargar(pequeno),
-    generar_horario,
-    asignada(A, G, T, K, _, D, Tu, _),
-    asignada(A2, G, T2, K2, _, D2, Tu2, _),
-    c(A, T, K) \== c(A2, T2, K2),
-    % Se fuerza un choque moviendo una clase a la franja de otra.
-    retract(asignada(A2, G, T2, K2, P2, D2, Tu2, L2)),
-    assertz(asignada(A2, G, T2, K2, P2, D, Tu, L2)),
-    violacion(choque_grupo(G, D, Tu)),
-    \+ horario_valido.
+:- end_tests(resolutor).
 
-:- end_tests(consultas).
+%   ------------------------------------------------------------------
+
+:- begin_tests(lenguaje, [setup(cargar_tema(laboratorio))]).
+
+test(generar_frase) :-
+    texto_pista(mismo(ana, prolog), T),
+    T == "Ana programa en Prolog.".
+
+test(analizar_frase) :-
+    pista_de_texto("quien toma CAFE esta justo a la derecha de Luis", P),
+    P == izquierda(luis, cafe).
+
+test(posicion_como_sujeto) :-
+    pista_de_texto("Quien usa la computadora 3 no es Marta.", P),
+    P == no_en(marta, 3).
+
+test(frase_desconocida, [throws(error(enigma(frase_no_entendida(_)), _))]) :-
+    pista_de_texto("Ana baila salsa.", _).
+
+%   Propiedad: para TODA pista posible y TODA redacción que da la
+%   gramática, al analizar el texto se recupera la misma pista.
+test(ida_y_vuelta) :-
+    Cats = [nombre-[ana, luis, marta, jorge], lenguaje-[prolog, c, rust, java],
+            bebida-[cafe, te, jugo, agua]],
+    forall(pista_posible(Cats, 4, P),
+           forall(phrase(pista(P), Palabras),
+                  ( frase(Palabras, Texto),
+                    pista_de_texto(Texto, P2),
+                    canonica(P, C), canonica(P2, C) ))).
+
+test(ida_y_vuelta_barrio, [setup(cargar_tema(barrio)), cleanup(cargar_tema(laboratorio))]) :-
+    Cats = [nombre-[rosa, tomas], oficio-[medico, pintor], auto-[rojo, azul]],
+    forall(pista_posible(Cats, 2, P),
+           forall(phrase(pista(P), Palabras),
+                  ( frase(Palabras, Texto),
+                    pista_de_texto(Texto, P2),
+                    canonica(P, C), canonica(P2, C) ))).
+
+:- end_tests(lenguaje).
+
+%   ------------------------------------------------------------------
+
+:- begin_tests(generador).
+
+test(solucion_unica_y_correcta, [forall((semillas(Ss), member(S, Ss)))]) :-
+    generado(S, [tamano(4), categorias(3)], acertijo(_, Cats, Pistas, Sol)),
+    solucion_unica(Cats, Pistas, Unica),
+    msort(Unica, U), msort(Sol, U).
+
+%   Irredundancia: si se quita cualquier pista, deja de haber una única
+%   solución.
+test(irredundante, [forall(member(S, [1, 2, 3]))]) :-
+    generado(S, [tamano(4), categorias(3)], acertijo(_, Cats, Pistas, _)),
+    forall(select(_, Pistas, Resto),
+           num_soluciones(Cats, Resto, 2, 2)).
+
+test(reproducible) :-
+    generado(42, [tamano(5), categorias(4)], A1),
+    generado(42, [tamano(5), categorias(4)], A2),
+    A1 == A2.
+
+test(dificultad_pedida, [forall(member(D, [facil, media, dificil]))]) :-
+    generado(7, [tamano(4), categorias(3), dificultad(D)], A),
+    dificultad(A, D).
+
+test(tema_barrio) :-
+    cargar_tema(barrio),
+    generar([semilla(1), tamano(5), categorias(5)], acertijo(barrio, Cats, Pistas, _)),
+    length(Cats, 5),
+    solucion_unica(Cats, Pistas, _).
+
+:- end_tests(generador).
+
+%   ------------------------------------------------------------------
+
+:- begin_tests(razonador).
+
+%   Corrección: el razonador nunca descarta la posición verdadera de un
+%   valor, y cuando termina llega a la misma solución que CLP(FD).
+test(nunca_descarta_la_verdad, [forall((semillas(Ss), member(S, Ss)))]) :-
+    generado(S, [tamano(5), categorias(4)], acertijo(_, Cats, Pistas, Sol)),
+    razonar(Cats, Pistas, Pasos, Resultado),
+    forall(( member(paso(_, _, Cambios), Pasos), member(quitar(V, Ps), Cambios) ),
+           ( memberchk(V-P, Sol), \+ memberchk(P, Ps) )),
+    (   Resultado = resuelto(R)
+    ->  msort(R, X), msort(Sol, X)
+    ;   Resultado = bloqueado(_)
+    ).
+
+test(hipotesis_en_dificiles) :-
+    generado(7, [tamano(5), categorias(4), dificultad(dificil)],
+             acertijo(_, Cats, Pistas, _)),
+    razonar(Cats, Pistas, Pasos, resuelto(_)),
+    once(member(paso(3, hipotesis(_, _, _, _), _), Pasos)).
+
+test(facil_sin_relaciones) :-
+    cats_ejemplo(Cats),
+    nivel_acertijo(acertijo(_, Cats, [en(ana, 1), en(luis, 2), mismo(ana, cafe),
+                                      en(te, 2)], _), 1).
+
+:- end_tests(razonador).
+
+%   ------------------------------------------------------------------
+
+:- begin_tests(lector).
+
+%   Lo que escribe salida.pl lo vuelve a leer lector.pl.
+test(texto_ida_y_vuelta, [forall(member(S, [1, 2, 3]))]) :-
+    generado(S, [tamano(4), categorias(4)], A),
+    A = acertijo(_, Cats, Pistas, _),
+    elegir_pregunta(A, Pregunta),
+    with_output_to(string(Texto), escribir_acertijo(A, Pregunta)),
+    texto_acertijo(Texto, [], acertijo(Tema, Cats2, Pistas2, _), Pregunta2),
+    Tema == laboratorio,
+    Cats2 == Cats,
+    Pregunta2 == Pregunta,
+    maplist(canonica, Pistas, C1),
+    maplist(canonica, Pistas2, C2),
+    C1 == C2.
+
+test(detecta_tema) :-
+    Texto = "Nombre: Rosa, Tomás.\nMascota: perro, gato.\n1. Rosa tiene un gato.\n",
+    texto_acertijo(Texto, [], acertijo(Tema, Cats, Pistas, _), ninguna),
+    Tema == barrio,
+    Cats == [nombre-[rosa, tomas], mascota-[perro, gato]],
+    Pistas == [mismo(rosa, gato)].
+
+test(valor_ajeno, [throws(error(enigma(valor_ajeno(_)), _))]) :-
+    Texto = "Nombre: Ana, Luis.\nBebida: café, té.\n1. Marta toma café.\n",
+    texto_acertijo(Texto, [], _, _).
+
+:- end_tests(lector).

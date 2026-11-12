@@ -1,0 +1,5 @@
+Nombre: Ana, Luis, Marta.
+Bebida: café, té, jugo.
+
+1. Ana toma café.
+2. Luis está al lado de Ana.

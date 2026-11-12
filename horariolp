@@ -1,4 +1,0 @@
-#!/bin/sh
-# Ejecuta HorarioLP: ./horariolp <archivo-de-datos> [opciones]
-DIR=$(dirname "$0")
-exec swipl "$DIR/horario.pl" -- "$@"

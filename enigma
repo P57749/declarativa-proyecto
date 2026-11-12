@@ -1,0 +1,4 @@
+#!/bin/sh
+# Ejecuta EnigmaLP. Ejemplo: ./enigma generar --dificultad media --solucion
+DIR=$(dirname "$0")
+exec swipl "$DIR/enigma.pl" -- "$@"
