@@ -6,8 +6,8 @@
 
         ./enigma generar [--tema T] [--tamano N] [--categorias K]
                          [--dificultad facil|media|dificil] [--semilla S]
-                         [--solucion] [--explicacion]
-        ./enigma resolver ARCHIVO [--tema T] [--explicacion]
+                         [--solucion] [--explicacion] [--html PAGINA.html]
+        ./enigma resolver ARCHIVO [--tema T] [--explicacion] [--html PAGINA.html]
         ./enigma temas
 
     Modo interactivo:
@@ -27,6 +27,7 @@
 :- use_module(src/lenguaje).
 :- use_module(src/lector).
 :- use_module(src/salida).
+:- use_module(src/html).
 
 :- use_module(library(option)).
 :- use_module(library(lists)).
@@ -73,7 +74,8 @@ orden(generar, Os) :-
     comprobar_rango(categorias, K, 2, 5),
     generar(Os, Acertijo),
     elegir_pregunta(Acertijo, Pregunta),
-    escribir_acertijo(Acertijo, Pregunta),
+    enunciado(Acertijo, Pregunta, Enunciado),
+    escribir_enunciado(Enunciado),
     Acertijo = acertijo(_, Cats, Pistas, Sol),
     (   option(solucion(true), Os)
     ->  escribir_solucion(Acertijo, Sol, Pregunta)
@@ -82,13 +84,14 @@ orden(generar, Os) :-
     (   option(explicacion(true), Os)
     ->  escribir_explicacion(Cats, Pistas)
     ;   true
-    ).
+    ),
+    exportar_si_se_pide(Os, Acertijo, Sol, Pregunta, Enunciado).
 orden(resolver, Os) :-
     (   option(archivo(Archivo), Os)
     ->  true
     ;   throw(error(enigma(falta_archivo), _))
     ),
-    leer_acertijo(Archivo, Os, Acertijo, Pregunta),
+    leer_acertijo(Archivo, Os, Acertijo, Pregunta, Frases),
     Acertijo = acertijo(Tema, Cats, Pistas, _),
     length(Pistas, NP),
     format("Tema: ~w. ~d pistas leídas.~n", [Tema, NP]),
@@ -101,7 +104,10 @@ orden(resolver, Os) :-
         (   option(explicacion(true), Os)
         ->  escribir_explicacion(Cats, Pistas)
         ;   true
-        )
+        ),
+        %   Al resolver, la solución siempre va en el HTML.
+        enunciado(Acertijo, Pregunta, Frases, Enunciado),
+        exportar_si_se_pide([solucion(true)|Os], Acertijo, Sol, Pregunta, Enunciado)
     ;   Sols = [Sol|_],
         format("~nEl acertijo tiene más de una solución; por ejemplo:~n"),
         escribir_solucion(Acertijo, Sol, ninguna)
@@ -114,6 +120,30 @@ orden(temas, _) :-
              findall(E, categoria(_, E, _), Es),
              atomic_list_concat(Es, ', ', Cs),
              format("~w~t~16|~s (~w)~n", [T, Titulo, Cs]) )).
+
+%   Con --html ARCHIVO se guarda además una página para imprimir. La
+%   solución y el razonamiento se incluyen si se pidieron con --solucion y
+%   --explicacion (van en una hoja aparte).
+exportar_si_se_pide(Os, Acertijo, Sol, Pregunta, Enunciado) :-
+    (   option(html(Archivo), Os)
+    ->  Acertijo = acertijo(_, Cats, Pistas, _),
+        dificultad(Acertijo, Dificultad),
+        Partes0 = [dificultad(Dificultad)],
+        (   option(solucion(true), Os)
+        ->  tabla_solucion(Cats, Sol, Encabezado, Filas),
+            (   respuesta(Cats, Sol, Pregunta, R) -> true ; R = ninguna ),
+            Partes1 = [solucion(Encabezado, Filas, R)|Partes0]
+        ;   Partes1 = Partes0
+        ),
+        (   option(explicacion(true), Os)
+        ->  explicacion(Cats, Pistas, Lineas, Resumen),
+            Partes = [explicacion(Lineas, Resumen)|Partes1]
+        ;   Partes = Partes1
+        ),
+        exportar_html(Archivo, documento(Enunciado, Partes)),
+        format(user_error, "Página para imprimir guardada en ~w~n", [Archivo])
+    ;   true
+    ).
 
 comprobar_rango(Nombre, V, Min, Max) :-
     (   integer(V), between(Min, Max, V)
@@ -132,7 +162,10 @@ opciones([A|As], [O|Os]) :-
     ->  O =.. [Nombre, true],
         Resto = As
     ;   As = [Valor0|Resto]
-    ->  (   atom_number(Valor0, Valor) -> true ; normalizar(Valor0, Valor) ),
+    ->  (   atom_number(Valor0, Valor) -> true
+        ;   opcion_de_palabra(Nombre) -> normalizar(Valor0, Valor)
+        ;   Valor = Valor0                       % rutas de archivo, tal cual
+        ),
         O =.. [Nombre, Valor]
     ;   throw(error(enigma(falta_valor(Nombre)), _))
     ),
@@ -143,12 +176,16 @@ opciones([A|As], [archivo(A)|Os]) :-
 bandera(solucion).
 bandera(explicacion).
 
+%   Opciones cuyo valor es una palabra: se acepta "Fácil", "facil", ...
+opcion_de_palabra(tema).
+opcion_de_palabra(dificultad).
+
 uso :-
     format(user_error, "Uso:~n", []),
     format(user_error, "  ./enigma generar [--tema T] [--tamano N] [--categorias K]~n", []),
     format(user_error, "                   [--dificultad facil|media|dificil] [--semilla S]~n", []),
-    format(user_error, "                   [--solucion] [--explicacion]~n", []),
-    format(user_error, "  ./enigma resolver ARCHIVO [--tema T] [--explicacion]~n", []),
+    format(user_error, "                   [--solucion] [--explicacion] [--html PAGINA.html]~n", []),
+    format(user_error, "  ./enigma resolver ARCHIVO [--tema T] [--explicacion] [--html PAGINA.html]~n", []),
     format(user_error, "  ./enigma temas~n", []).
 
 %   ------------------------------------------------------------------

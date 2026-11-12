@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El laboratorio</title>
+<style>
+
+
+:root { --tinta: #1f2328; --suave: #59636e; --linea: #d0d7de;
+ --fondo: #ffffff; --resalte: #f6f8fa; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--tinta);
+ font: 16px/1.5 Georgia, "Times New Roman", serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { font-size: 2rem; margin: 0; letter-spacing: .02em; }
+h2 { font-size: 1.2rem; margin: 28px 0 8px;
+ border-bottom: 1px solid var(--linea); padding-bottom: 4px; }
+header { border-bottom: 3px double var(--tinta); padding-bottom: 8px; }
+.datos { margin: 4px 0 0; color: var(--suave);
+ font: 14px/1.4 system-ui, sans-serif; }
+.intro { font-style: italic; }
+table { border-collapse: collapse; }
+.categorias th { text-align: left; padding: 2px 16px 2px 0; }
+.categorias td { padding: 2px 0; }
+.pistas li { margin: 4px 0; }
+.pregunta { margin-top: 20px; padding: 12px 16px;
+ background: var(--resalte); border-left: 4px solid var(--tinta); }
+.pregunta p { margin: 0; }
+.pregunta .linea { margin-top: 12px; border-bottom: 1px solid var(--suave);
+ max-width: 360px; }
+.nota { color: var(--suave); font: 14px/1.4 system-ui, sans-serif; }
+.trabajo { break-inside: avoid; }
+.rejilla { font: 14px/1.2 system-ui, sans-serif; }
+.rejilla th, .rejilla td { border: 1px solid var(--linea); padding: 4px 8px; }
+.rejilla td { width: 40px; height: 28px; }
+.rejilla thead th { text-align: center; }
+.rejilla tbody th { text-align: left; font-weight: normal; min-width: 120px; }
+.rejilla tr.categoria th { background: var(--resalte); font-weight: bold; }
+.resultado th, .resultado td { border: 1px solid var(--linea);
+ padding: 4px 12px; text-align: left; }
+.resultado thead th { background: var(--resalte); }
+.solucion { break-before: page; page-break-before: always; }
+.respuesta { margin-top: 16px; }
+.razonamiento ol { padding-left: 32px; }
+.razonamiento li { margin: 6px 0; }
+.nivel { display: inline-block; min-width: 56px; padding: 0 6px;
+ border: 1px solid; border-radius: 4px; text-align: center;
+ font: 12px/1.6 system-ui, sans-serif; }
+.nivel.facil { color: #1a7f37; }
+.nivel.media { color: #9a6700; }
+.nivel.dificil { color: #cf222e; }
+.resumen { font-weight: bold; }
+.desplazable { max-width: 100%; overflow-x: auto; }
+@media (max-width: 480px) { .rejilla tbody th { min-width: 84px; }
+ .rejilla td { width: 32px; } .rejilla th, .rejilla td { padding: 4px 6px; } }
+@media print { main { padding: 0; } body { font-size: 12pt; } }
+
+</style>
+
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+
+</head>
+<body>
+<main><header>
+
+<h1>El laboratorio</h1>
+
+<p class="datos">
+5 posiciones · 4 categorías · 16 pistas · Dificultad: difícil</p></header>
+
+<p class="intro">
+Cinco estudiantes trabajan en cinco computadoras colocadas en fila y numeradas del 1 al 5, de izquierda a derecha. Cada uno tiene un nombre, un lenguaje de programación favorito, una bebida preferida y un sistema operativo distintos.</p>
+
+<table class="categorias">
+<tr><th>Nombre</th><td>Ana, Luis, Jorge, Elena, Pablo</td></tr>
+<tr><th>Lenguaje</th><td>Prolog, Python, C, Java, Rust</td></tr>
+<tr><th>Bebida</th><td>café, té, jugo, refresco, batido</td></tr>
+<tr><th>Sistema</th><td>Linux, Windows, BSD, Android, Haiku</td></tr>
+</table>
+
+<h2>Pistas</h2>
+
+<ol class="pistas">
+<li>Quien programa en Prolog está al lado de quien usa Android.</li>
+<li>Quien toma batido no está al lado de quien usa Haiku.</li>
+<li>Quien toma refresco está al lado de quien usa Haiku.</li>
+<li>Quien toma jugo está en algún lugar a la izquierda de quien programa en Java.</li>
+<li>Quien usa Windows está justo a la izquierda de quien usa BSD.</li>
+<li>Quien programa en C no es Ana.</li>
+<li>Quien toma batido está en algún lugar a la derecha de quien toma café.</li>
+<li>Ana está al lado de Jorge.</li>
+<li>Pablo está justo a la derecha de quien toma jugo.</li>
+<li>Quien toma batido está en algún lugar a la izquierda de quien toma refresco.</li>
+<li>Quien usa Haiku está al lado de quien programa en Java.</li>
+<li>Quien usa Haiku está al lado de quien usa Linux.</li>
+<li>Quien programa en Rust está justo a la izquierda de quien usa Windows.</li>
+<li>Quien programa en Python está en algún lugar a la izquierda de Ana.</li>
+<li>Pablo no está al lado de Luis.</li>
+<li>Ana está justo a la izquierda de quien programa en Java.</li>
+</ol>
+
+<div class="pregunta">
+
+<p>
+<strong>Pregunta: </strong>¿Quién programa en Python?</p>
+
+<p class="linea">
+Respuesta: </p></div>
+<section class="trabajo">
+
+<h2>Tabla de trabajo</h2>
+
+<p class="nota">
+Marque con ✗ las posiciones descartadas y con ● la confirmada.</p>
+<div class="desplazable">
+
+<table class="rejilla">
+<thead>
+<tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+</thead><tbody>
+<tr class="categoria"><th colspan="6">Nombre</th></tr>
+<tr><th>Ana</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Luis</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Jorge</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Elena</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Pablo</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="categoria"><th colspan="6">Lenguaje</th></tr>
+<tr><th>Prolog</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Python</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>C</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Java</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Rust</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="categoria"><th colspan="6">Bebida</th></tr>
+<tr><th>café</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>té</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>jugo</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>refresco</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>batido</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr class="categoria"><th colspan="6">Sistema</th></tr>
+<tr><th>Linux</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Windows</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>BSD</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Android</th><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Haiku</th><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody>
+</table>
+
+</div>
+</section><section class="solucion">
+
+<h2>Solución</h2>
+
+<div class="desplazable">
+
+<table class="resultado">
+<thead>
+<tr><th></th><th>Nombre</th><th>Lenguaje</th><th>Bebida</th><th>Sistema</th></tr>
+</thead><tbody>
+<tr><th>Computadora 1</th><td>Elena</td><td>Python</td><td>jugo</td><td>Android</td></tr>
+<tr><th>Computadora 2</th><td>Pablo</td><td>Prolog</td><td>café</td><td>Linux</td></tr>
+<tr><th>Computadora 3</th><td>Ana</td><td>Rust</td><td>batido</td><td>Haiku</td></tr>
+<tr><th>Computadora 4</th><td>Jorge</td><td>Java</td><td>refresco</td><td>Windows</td></tr>
+<tr><th>Computadora 5</th><td>Luis</td><td>C</td><td>té</td><td>BSD</td></tr>
+</tbody>
+</table>
+
+</div>
+
+<p class="respuesta">
+<strong>Respuesta: </strong>Elena programa en Python.</p></section><section class="razonamiento">
+
+<h2>Razonamiento paso a paso</h2>
+
+<ol>
+<li><span class="nivel media">media</span> Por la pista 4, quien toma jugo no está en la computadora 5 y quien programa en Java no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 5, quien usa Windows no está en la computadora 5 y quien usa BSD no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 7, quien toma café no está en la computadora 5 y quien toma batido no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 9, Pablo no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 10, quien toma batido no está en la computadora 5 y quien toma refresco no está en las computadoras 1 ni 2.</li>
+<li><span class="nivel media">media</span> Por la pista 3, quien usa Haiku no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 7, quien toma café no está en la computadora 4.</li>
+<li><span class="nivel media">media</span> Por la pista 13, quien programa en Rust no está en las computadoras 4 ni 5 y quien usa Windows no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 5, quien usa BSD no está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 14, quien programa en Python no está en la computadora 5 y Ana no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 16, Ana no está en la computadora 5 y quien programa en Java no está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 14, quien programa en Python no está en la computadora 4.</li>
+<li><span class="nivel dificil">difícil</span> Supongamos que Ana estuviera en la computadora 2. Tras 27 deducciones, quien toma refresco no tendría ningún lugar posible, lo cual es imposible. Por tanto, Ana no está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 8, Jorge no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 16, quien programa en Java no está en la computadora 3.</li>
+<li><span class="nivel media">media</span> Por la pista 11, quien usa Haiku no está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 12, quien usa Linux no está en la computadora 1.</li>
+<li><span class="nivel facil">fácil</span> En la computadora 1 tiene que haber algún valor de «Sistema» y solo queda una posibilidad: quien usa Android está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 1, quien programa en Prolog está en la computadora 2.</li>
+<li><span class="nivel facil">fácil</span> Como quien programa en Prolog está en la computadora 2, nadie más de su categoría puede estar allí: quien programa en Python, quien programa en C y quien programa en Rust no están en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 13, quien usa Windows no está en la computadora 3.</li>
+<li><span class="nivel media">media</span> Por la pista 5, quien usa BSD no está en la computadora 4.</li>
+<li><span class="nivel dificil">difícil</span> Supongamos que Ana estuviera en la computadora 4. Tras 17 deducciones, Ana no tendría ningún lugar posible, lo cual es imposible. Por tanto, Ana está en la computadora 3.</li>
+<li><span class="nivel facil">fácil</span> Como Ana está en la computadora 3, nadie más de su categoría puede estar allí: Luis, Jorge, Elena y Pablo no están en la computadora 3.</li>
+<li><span class="nivel facil">fácil</span> Por la pista 6, quien programa en C no está en la computadora 3.</li>
+<li><span class="nivel media">media</span> Por la pista 8, Jorge no está en la computadora 5.</li>
+<li><span class="nivel media">media</span> Por la pista 9, quien toma jugo no está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 14, quien programa en Python está en la computadora 1.</li>
+<li><span class="nivel facil">fácil</span> Como quien programa en Python está en la computadora 1, nadie más de su categoría puede estar allí: quien programa en Rust está en la computadora 3 y quien programa en C no está en la computadora 1.</li>
+<li><span class="nivel media">media</span> Por la pista 13, quien usa Windows está en la computadora 4.</li>
+<li><span class="nivel facil">fácil</span> Como quien usa Windows está en la computadora 4, nadie más de su categoría puede estar allí: quien usa Linux y quien usa Haiku no están en la computadora 4.</li>
+<li><span class="nivel facil">fácil</span> En la computadora 2 tiene que haber algún valor de «Sistema» y solo queda una posibilidad: quien usa Linux está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 2, quien toma batido no está en la computadora 4.</li>
+<li><span class="nivel media">media</span> Por la pista 3, quien toma refresco está en la computadora 4.</li>
+<li><span class="nivel facil">fácil</span> Como quien toma refresco está en la computadora 4, nadie más de su categoría puede estar allí: quien toma té y quien toma jugo no están en la computadora 4.</li>
+<li><span class="nivel facil">fácil</span> En la computadora 5 tiene que haber algún valor de «Bebida» y solo queda una posibilidad: quien toma té está en la computadora 5.</li>
+<li><span class="nivel media">media</span> Por la pista 5, quien usa BSD está en la computadora 5.</li>
+<li><span class="nivel facil">fácil</span> Como quien usa BSD está en la computadora 5, nadie más de su categoría puede estar allí: quien usa Haiku está en la computadora 3.</li>
+<li><span class="nivel media">media</span> Por la pista 2, quien toma batido está en la computadora 3.</li>
+<li><span class="nivel facil">fácil</span> Como quien toma batido está en la computadora 3, nadie más de su categoría puede estar allí: quien toma jugo está en la computadora 1 y quien toma café no está en la computadora 3.</li>
+<li><span class="nivel facil">fácil</span> Como quien toma jugo está en la computadora 1, nadie más de su categoría puede estar allí: quien toma café está en la computadora 2.</li>
+<li><span class="nivel media">media</span> Por la pista 9, Pablo está en la computadora 2.</li>
+<li><span class="nivel facil">fácil</span> Como Pablo está en la computadora 2, nadie más de su categoría puede estar allí: Jorge está en la computadora 4 y Luis y Elena no están en la computadora 2.</li>
+<li><span class="nivel facil">fácil</span> Como Jorge está en la computadora 4, nadie más de su categoría puede estar allí: Luis y Elena no están en la computadora 4.</li>
+<li><span class="nivel media">media</span> Por la pista 11, quien programa en Java está en la computadora 4.</li>
+<li><span class="nivel facil">fácil</span> Como quien programa en Java está en la computadora 4, nadie más de su categoría puede estar allí: quien programa en C está en la computadora 5.</li>
+<li><span class="nivel media">media</span> Por la pista 15, Luis está en la computadora 5.</li>
+<li><span class="nivel facil">fácil</span> Como Luis está en la computadora 5, nadie más de su categoría puede estar allí: Elena está en la computadora 1.</li>
+</ol>
+
+<p class="resumen">
+Resuelto en 48 pasos. Dificultad: difícil.</p></section></main>
+</body>
+</html>

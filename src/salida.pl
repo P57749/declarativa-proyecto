@@ -1,17 +1,29 @@
 :- encoding(utf8).
 
-/*  Presentación de acertijos, soluciones y explicaciones en texto.
+/*  Presentación de acertijos, soluciones y explicaciones.
 
-    El enunciado se escribe en un formato que lector.pl sabe volver a leer,
-    de modo que un acertijo generado se puede guardar en un archivo y
-    resolver después.
+    Se separa el contenido de su presentación: enunciado/3, tabla_solucion/4,
+    respuesta/4 y explicacion/4 calculan QUÉ se dice (textos y tablas), y
+    los predicados escribir_* lo muestran en la consola. El exportador HTML
+    (html.pl) usa los mismos datos, así que ambos formatos dicen lo mismo.
+
+    El enunciado de texto se escribe en un formato que lector.pl sabe volver
+    a leer, de modo que un acertijo generado se puede guardar en un archivo
+    y resolver después.
 */
 
 :- module(salida,
-          [ escribir_acertijo/2,     % +Acertijo, +Pregunta
+          [ enunciado/3,             % +Acertijo, +Pregunta, -Enunciado
+            enunciado/4,             % +Acertijo, +Pregunta, ?Frases, -Enunciado
+            tabla_solucion/4,        % +Categorias, +Solucion, -Encabezado, -Filas
+            respuesta/4,             % +Categorias, +Solucion, +Pregunta, -Texto
+            explicacion/4,           % +Categorias, +Pistas, -Lineas, -Resumen
+            escribir_enunciado/1,    % +Enunciado
+            escribir_acertijo/2,     % +Acertijo, +Pregunta
             escribir_solucion/3,     % +Acertijo, +Solucion, +Pregunta
             escribir_explicacion/2,  % +Categorias, +Pistas
-            elegir_pregunta/2        % +Acertijo, -Pregunta
+            elegir_pregunta/2,       % +Acertijo, -Pregunta
+            nombre_dificultad/2      % ?Dificultad, ?Nombre
           ]).
 
 :- use_module(library(lists)).
@@ -28,23 +40,58 @@
 %   Enunciado
 %   ------------------------------------------------------------------
 
-%!  escribir_acertijo(+Acertijo, +Pregunta) is det.
-escribir_acertijo(acertijo(_, Cats, Pistas, _), Pregunta) :-
+%!  enunciado(+Acertijo, +Pregunta, -Enunciado) is det.
+%   Enunciado = enunciado(Titulo, Introduccion, Categorias, Pistas, Pregunta)
+%   con todos los textos ya redactados. Categorias es una lista
+%   Etiqueta-ValoresCortos y Pistas una lista de frases. La redacción de
+%   cada pista se elige al azar entre las que admite la gramática.
+%
+%   Con enunciado/4 se pueden dar ya redactadas las frases de las pistas
+%   (por ejemplo, las de un acertijo leído de un archivo).
+enunciado(Acertijo, Pregunta, Enunciado) :-
+    enunciado(Acertijo, Pregunta, _, Enunciado).
+
+enunciado(acertijo(_, Cats, Pistas, _), Pregunta, Frases,
+          enunciado(Titulo, Intro, Categorias, Frases, TextoPregunta)) :-
     Cats = [_-Vs|_],
     length(Vs, N),
     titulo(Titulo),
+    introduccion(Cats, N, Intro),
+    findall(Etq-Cortos,
+            ( member(C-Valores, Cats),
+              categoria(C, Etq, _),
+              maplist(corto, Valores, Cortos) ),
+            Categorias),
+    (   var(Frases)
+    ->  maplist(texto_pista_variado, Pistas, Frases)
+    ;   true
+    ),
+    (   Pregunta == ninguna
+    ->  TextoPregunta = ninguna
+    ;   pregunta_texto(Pregunta, TextoPregunta)
+    ).
+
+%!  escribir_enunciado(+Enunciado) is det.
+escribir_enunciado(enunciado(Titulo, Intro, Categorias, Frases, Pregunta)) :-
     string_upper(Titulo, Mayus),
     string_length(Mayus, L),
     format("~s~n~`=t~*|~n~n", [Mayus, L]),
-    introduccion(Cats, N, Intro),
     format("~s~n~n", [Intro]),
-    forall(member(C-Valores, Cats), escribir_categoria(C, Valores)),
+    forall(member(Etq-Cortos, Categorias),
+           ( atomic_list_concat(Cortos, ', ', Lista),
+             format("~s: ~w.~n", [Etq, Lista]) )),
     format("~nPistas:~n"),
-    forall(nth1(I, Pistas, P),
-           ( texto_pista_variado(P, T),
-             format("~t~d~3|. ~s~n", [I, T]) )),
-    pregunta_texto(Pregunta, TP),
-    format("~nPregunta: ~s~n", [TP]).
+    forall(nth1(I, Frases, F),
+           format("~t~d~3|. ~s~n", [I, F])),
+    (   Pregunta == ninguna
+    ->  true
+    ;   format("~nPregunta: ~s~n", [Pregunta])
+    ).
+
+%!  escribir_acertijo(+Acertijo, +Pregunta) is det.
+escribir_acertijo(Acertijo, Pregunta) :-
+    enunciado(Acertijo, Pregunta, Enunciado),
+    escribir_enunciado(Enunciado).
 
 introduccion(Cats, N, Texto) :-
     personas(Personas),
@@ -56,12 +103,6 @@ introduccion(Cats, N, Texto) :-
     format(string(T0), "~w ~w ~w. Cada uno tiene ~w distintos.",
            [Letras, Personas, Escena, ListaAtributos]),
     capitalizar(T0, Texto).
-
-escribir_categoria(C, Valores) :-
-    categoria(C, Etiqueta, _),
-    maplist(corto, Valores, Cortos),
-    atomic_list_concat(Cortos, ', ', Lista),
-    format("~s: ~w.~n", [Etiqueta, Lista]).
 
 %!  elegir_pregunta(+Acertijo, -Valor) is det.
 %   Se pregunta "¿Quién ...?" por un valor que no sea un nombre.
@@ -83,11 +124,12 @@ respondida(Nombres, Pistas, V) :-
 %   Solución
 %   ------------------------------------------------------------------
 
-%!  escribir_solucion(+Acertijo, +Solucion, +Pregunta) is det.
-escribir_solucion(acertijo(_, Cats, _, _), Sol, Pregunta) :-
+%!  tabla_solucion(+Categorias, +Solucion, -Encabezado, -Filas) is det.
+%   Encabezado = ["", "Nombre", "Bebida", ...]
+%   Filas      = [["Computadora 1", "Ana", "café", ...], ...]
+tabla_solucion(Cats, Sol, [""|Etiquetas], Filas) :-
     Cats = [_-Vs|_],
     length(Vs, N),
-    format("~nSolución:~n~n"),
     lugar(Lugar, _, _),
     capitalizar(Lugar, LugarM),
     findall(Etq, ( member(C-_, Cats), categoria(C, Etq, _) ), Etiquetas),
@@ -100,19 +142,28 @@ escribir_solucion(acertijo(_, Cats, _, _), Sol, Pregunta) :-
                         memberchk(V-P, Sol),
                         corto(V, Corto) ),
                       Fila) ),
-            Filas),
-    tabla([""|Etiquetas], Filas),
-    escribir_respuesta(Cats, Sol, Pregunta).
+            Filas).
 
-escribir_respuesta(_, _, ninguna) :- !.
-escribir_respuesta(Cats, Sol, Pregunta) :-
+%!  respuesta(+Categorias, +Solucion, +Pregunta, -Texto) is semidet.
+%   "Rosa tiene un gato." Falla si no hay pregunta.
+respuesta(Cats, Sol, Pregunta, Texto) :-
+    Pregunta \== ninguna,
     Cats = [_-Nombres|_],
     memberchk(Pregunta-PosP, Sol),
     member(Nombre, Nombres),
     memberchk(Nombre-PosP, Sol),
     !,
-    texto_pista(mismo(Nombre, Pregunta), Respuesta),
-    format("~nRespuesta: ~s~n", [Respuesta]).
+    texto_pista(mismo(Nombre, Pregunta), Texto).
+
+%!  escribir_solucion(+Acertijo, +Solucion, +Pregunta) is det.
+escribir_solucion(acertijo(_, Cats, _, _), Sol, Pregunta) :-
+    format("~nSolución:~n~n"),
+    tabla_solucion(Cats, Sol, Encabezado, Filas),
+    tabla(Encabezado, Filas),
+    (   respuesta(Cats, Sol, Pregunta, Texto)
+    ->  format("~nRespuesta: ~s~n", [Texto])
+    ;   true
+    ).
 
 tabla(Encabezado, Filas) :-
     maplist(longitudes, [Encabezado|Filas], Longs),
@@ -151,40 +202,52 @@ celda(Ancho, Texto, Celda) :-
 %   Explicación
 %   ------------------------------------------------------------------
 
-%!  escribir_explicacion(+Categorias, +Pistas) is det.
-%   Razona como una persona y narra cada paso.
-escribir_explicacion(Cats, Pistas) :-
+%!  explicacion(+Categorias, +Pistas, -Lineas, -Resumen) is det.
+%   Razona como una persona y redacta cada paso.
+%   Lineas  = [paso(Numero, Dificultad, Texto), ...]
+%   Resumen = resuelto(NumPasos, Dificultad) | bloqueado(NumPasos)
+explicacion(Cats, Pistas, Lineas, Resumen) :-
     razonar(Cats, Pistas, Pasos, Resultado),
-    format("~nRazonamiento paso a paso:~n~n"),
     Cats = [_-Vs|_],
     length(Vs, N),
     numlist(1, N, Todas),
     findall(V-Todas, ( member(_-Xs, Cats), member(V, Xs) ), E0),
-    foldl(narrar_paso, Pasos, 1-E0, _),
+    foldl(redactar_paso, Pasos, Lineas, 1-E0, _),
     length(Pasos, NumPasos),
     (   Resultado = resuelto(_)
     ->  foldl(nivel_max, Pasos, 1, Nivel),
-        nivel_nombre(Nivel, Nombre),
-        nombre_dificultad(Nombre, Dif),
-        format("~nResuelto en ~d pasos. Dificultad: ~w.~n", [NumPasos, Dif])
+        nivel_nombre(Nivel, Dificultad),
+        Resumen = resuelto(NumPasos, Dificultad)
+    ;   Resumen = bloqueado(NumPasos)
+    ).
+
+%!  escribir_explicacion(+Categorias, +Pistas) is det.
+escribir_explicacion(Cats, Pistas) :-
+    explicacion(Cats, Pistas, Lineas, Resumen),
+    format("~nRazonamiento paso a paso:~n~n"),
+    forall(member(paso(K, Dif, Texto), Lineas),
+           ( nombre_dificultad(Dif, Etiqueta),
+             format("~t~d~4|. [~w] ~s~n", [K, Etiqueta, Texto]) )),
+    (   Resumen = resuelto(NumPasos, Dif)
+    ->  nombre_dificultad(Dif, NombreDif),
+        format("~nResuelto en ~d pasos. Dificultad: ~w.~n", [NumPasos, NombreDif])
     ;   format("~nCon estas reglas no se puede avanzar más (dificultad: experto).~n")
     ).
 
 nivel_max(paso(N, _, _), M0, M) :- M is max(N, M0).
 
+%!  nombre_dificultad(?Dificultad, ?Nombre) is nondet.
 nombre_dificultad(facil,   'fácil').
 nombre_dificultad(media,   'media').
 nombre_dificultad(dificil, 'difícil').
 nombre_dificultad(experto, 'experto').
 
-narrar_paso(paso(Nivel, Motivo, Cambios), K-E0, K1-E) :-
+redactar_paso(paso(Nivel, Motivo, Cambios), paso(K, Dif, Texto), K-E0, K1-E) :-
     foldl(efecto_cambio, Cambios, Efectos, E0, E),
     describir_efectos(Efectos, TextoCambios),
     motivo(Motivo, TextoCambios, Texto0),
     capitalizar(Texto0, Texto),
-    nivel_nombre(Nivel, NN),
-    nombre_dificultad(NN, Etiqueta),
-    format("~t~d~4|. [~w] ~s~n", [K, Etiqueta, Texto]),
+    nivel_nombre(Nivel, Dif),
     K1 is K + 1.
 
 %   Un cambio deja el valor en una sola posición (fija(V, P)) o sólo

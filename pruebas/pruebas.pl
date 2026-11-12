@@ -14,9 +14,12 @@
 :- use_module('../src/lenguaje').
 :- use_module('../src/lector').
 :- use_module('../src/salida').
+:- use_module('../src/html').
 :- use_module(library(plunit)).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
+:- use_module(library(aggregate)).
+:- use_module(library(http/html_write)).
 
 %   Un acertijo pequeño escrito a mano: 3 posiciones, 2 categorías.
 cats_ejemplo([nombre-[ana, luis, marta], bebida-[cafe, te, jugo]]).
@@ -226,3 +229,53 @@ test(valor_ajeno, [throws(error(enigma(valor_ajeno(_)), _))]) :-
     texto_acertijo(Texto, [], _, _).
 
 :- end_tests(lector).
+
+%   ------------------------------------------------------------------
+
+:- begin_tests(html).
+
+exportar_ejemplo(Partes, Html) :-
+    generado(5, [tamano(4), categorias(3)], A),
+    A = acertijo(_, Cats, Pistas, Sol),
+    elegir_pregunta(A, Pregunta),
+    enunciado(A, Pregunta, E),
+    tabla_solucion(Cats, Sol, Enc, Filas),
+    respuesta(Cats, Sol, Pregunta, R),
+    explicacion(Cats, Pistas, Lineas, Resumen),
+    include(pedida(Partes),
+            [ dificultad(media), solucion(Enc, Filas, R),
+              explicacion(Lineas, Resumen) ],
+            Incluidas),
+    tmp_file_stream(text, Archivo, F0), close(F0),
+    exportar_html(Archivo, documento(E, Incluidas)),
+    read_file_to_string(Archivo, Html, [encoding(utf8)]),
+    delete_file(Archivo).
+
+contiene(Texto, Sub) :- once(sub_string(Texto, _, _, _, Sub)).
+
+pedida(Partes, P) :- functor(P, N, _), memberchk(N, Partes).
+
+contar(Sub, Texto, N) :-
+    aggregate_all(count, sub_string(Texto, _, _, _, Sub), N).
+
+test(enunciado_completo) :-
+    generado(5, [tamano(4), categorias(3)], acertijo(_, _, Pistas, _)),
+    exportar_ejemplo([], Html),
+    length(Pistas, NP),
+    contiene(Html, "<title>El laboratorio</title>"),
+    contiene(Html, "Tabla de trabajo"),
+    contar("<li>", Html, NP),
+    \+ contiene(Html, "Solución").
+
+test(con_solucion_y_razonamiento) :-
+    exportar_ejemplo([solucion, explicacion], Html),
+    contiene(Html, "Solución"),
+    contiene(Html, "Respuesta: "),
+    contiene(Html, "Razonamiento paso a paso").
+
+test(escapa_html) :-
+    phrase(html(li("a < b & c")), Ts),
+    with_output_to(string(S), print_html(Ts)),
+    contiene(S, "a &lt; b &amp; c").
+
+:- end_tests(html).

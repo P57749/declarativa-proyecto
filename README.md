@@ -52,6 +52,9 @@ Razonamiento paso a paso:
 # Resolver un acertijo escrito a mano
 ./enigma resolver ejemplos/escrito_a_mano.txt --explicacion
 
+# Página para imprimir (la solución y el razonamiento van en otra hoja)
+./enigma generar --dificultad media --solucion --explicacion --html acertijo.html
+
 # Ver los temas disponibles
 ./enigma temas
 ```
@@ -65,6 +68,13 @@ Razonamiento paso a paso:
 | `--semilla` | entero (el mismo número da el mismo acertijo) | al azar |
 | `--solucion` | muestra la solución y la respuesta | — |
 | `--explicacion` | muestra el razonamiento paso a paso | — |
+| `--html` | archivo donde guardar una página para imprimir | — |
+
+La página HTML contiene el enunciado, la pregunta con espacio para la
+respuesta y una tabla de trabajo para resolver con lápiz. Si se piden la
+solución o el razonamiento, van en una hoja aparte al imprimir. Al resolver
+un archivo, la página incluye siempre la solución. Hay un ejemplo en
+`ejemplos/generado_dificil.html`.
 
 `swipl enigma.pl` (sin argumentos) abre el modo interactivo:
 
@@ -125,6 +135,14 @@ izquierda de B" / "B está justo a la derecha de A", "la tercera computadora"
 / "la computadora 3"), contrae "de el" en "del" y no distingue mayúsculas ni
 tildes al leer.
 
+### Exportación a HTML
+
+`src/html.pl` describe la página con la DCG `html//1` de SWI-Prolog
+(`library(http/html_write)`): se escribe un término que dice qué contiene la
+página y la librería genera el HTML, escapando los caracteres especiales. El
+contenido (frases, tablas, pasos del razonamiento) lo calcula `src/salida.pl`
+una sola vez, así que la consola y la página dicen exactamente lo mismo.
+
 ### Razonador y dificultad
 
 `src/razonador.pl` resuelve como lo haría una persona con lápiz y papel:
@@ -166,7 +184,8 @@ src/generador.pl     generación, unicidad, minimización y dificultad
 src/razonador.pl     razonamiento paso a paso y clasificación por dificultad
 src/lenguaje.pl      gramática DCG bidireccional
 src/lector.pl        lectura de acertijos escritos en español
-src/salida.pl        enunciado, solución y explicación en texto
+src/salida.pl        contenido del enunciado, solución y explicación; salida en texto
+src/html.pl          exportación a HTML para imprimir
 src/tema.pl          carga de temas
 src/texto.pl         normalización y división en palabras
 temas/               vocabularios (laboratorio, barrio)

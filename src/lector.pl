@@ -16,7 +16,9 @@
 
 :- module(lector,
           [ leer_acertijo/4,         % +Archivo, +Opciones, -Acertijo, -Pregunta
-            texto_acertijo/4         % +Texto, +Opciones, -Acertijo, -Pregunta
+            leer_acertijo/5,         % +Archivo, +Opciones, -Acertijo, -Pregunta, -Frases
+            texto_acertijo/4,        % +Texto, +Opciones, -Acertijo, -Pregunta
+            texto_acertijo/5         % +Texto, +Opciones, -Acertijo, -Pregunta, -Frases
           ]).
 
 :- use_module(library(lists)).
@@ -29,13 +31,21 @@
 
 %!  leer_acertijo(+Archivo, +Opciones, -Acertijo, -Pregunta) is det.
 leer_acertijo(Archivo, Opciones, Acertijo, Pregunta) :-
+    leer_acertijo(Archivo, Opciones, Acertijo, Pregunta, _).
+
+%!  leer_acertijo(+Archivo, +Opciones, -Acertijo, -Pregunta, -Frases) is det.
+%   Frases son las pistas tal como estaban escritas en el archivo.
+leer_acertijo(Archivo, Opciones, Acertijo, Pregunta, Frases) :-
     read_file_to_string(Archivo, Texto, [encoding(utf8)]),
-    texto_acertijo(Texto, Opciones, Acertijo, Pregunta).
+    texto_acertijo(Texto, Opciones, Acertijo, Pregunta, Frases).
 
 %!  texto_acertijo(+Texto, +Opciones, -Acertijo, -Pregunta) is det.
 %   Acertijo = acertijo(Tema, Categorias, Pistas, _). Pregunta es el valor
 %   por el que se pregunta ("¿Quién toma té?" -> te) o ninguna.
-texto_acertijo(Texto, Opciones, acertijo(Tema, Cats, Pistas, _), Pregunta) :-
+texto_acertijo(Texto, Opciones, Acertijo, Pregunta) :-
+    texto_acertijo(Texto, Opciones, Acertijo, Pregunta, _).
+
+texto_acertijo(Texto, Opciones, acertijo(Tema, Cats, Pistas, _), Pregunta, Frases) :-
     split_string(Texto, "\n", " \t\r", Lineas),
     clasificar(Lineas, Encabezados, Frases),
     (   Encabezados == []
