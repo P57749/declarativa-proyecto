@@ -246,6 +246,19 @@ test(texto_ida_y_vuelta, [forall(member(S, [1, 2, 3]))]) :-
     maplist(canonica, Pistas2, C2),
     C1 == C2.
 
+%   Con --solucion y --explicacion la salida tiene más líneas numeradas
+%   (los pasos del razonamiento): no deben leerse como pistas.
+test(ignora_solucion_y_razonamiento) :-
+    generado(3, [tamano(4), categorias(3)], A),
+    A = acertijo(_, Cats, Pistas, Sol),
+    elegir_pregunta(A, Pregunta),
+    with_output_to(string(Texto),
+                   ( escribir_acertijo(A, Pregunta),
+                     escribir_solucion(A, Sol, Pregunta),
+                     escribir_explicacion(Cats, Pistas) )),
+    texto_acertijo(Texto, [], acertijo(_, _, Pistas2, _), _),
+    Pistas2 == Pistas.
+
 test(detecta_tema) :-
     Texto = "Nombre: Rosa, Tomás.\nMascota: perro, gato.\n1. Rosa tiene un gato.\n",
     texto_acertijo(Texto, [], acertijo(Tema, Cats, Pistas, _), ninguna),

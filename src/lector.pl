@@ -78,7 +78,12 @@ texto_acertijo(Texto, Opciones, acertijo(Tema, Cats, Pistas, _), Pregunta, Frase
 %   Clasificación de líneas
 %   ------------------------------------------------------------------
 
+%   Lo que viene después de la solución o del razonamiento (que también
+%   tiene líneas numeradas) no forma parte del enunciado.
 clasificar([], [], []).
+clasificar([L|_], [], []) :-
+    fin_del_enunciado(L),
+    !.
 clasificar([L|Ls], Es, Fs) :-
     (   pista_numerada(L, Frase)
     ->  Fs = [Frase|Fs1], Es = Es1
@@ -87,6 +92,10 @@ clasificar([L|Ls], Es, Fs) :-
     ;   Es = Es1, Fs = Fs1
     ),
     clasificar(Ls, Es1, Fs1).
+
+fin_del_enunciado(Linea) :-
+    palabras(Linea, [Primera|_]),
+    memberchk(Primera, [solucion, razonamiento, respuesta]).
 
 %   "12. Ana toma café."  ->  "Ana toma café."
 pista_numerada(Linea, Frase) :-
