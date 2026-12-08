@@ -1,63 +1,73 @@
 # EnigmaLP
 
+[![Pruebas](https://github.com/P57749/declarativa-proyecto/actions/workflows/pruebas.yml/badge.svg)](https://github.com/P57749/declarativa-proyecto/actions/workflows/pruebas.yml)
+
 Generador de acertijos lógicos con solución única, en Prolog. Proyecto final
 de la asignatura Programación Declarativa.
 
 EnigmaLP **crea** acertijos de tipo "Einstein" en español, garantiza que
 tienen una única solución y que ninguna pista sobra, y estima su dificultad.
 También **lee** acertijos escritos en español, los resuelve y **explica el
-razonamiento** paso a paso. La propuesta completa está en
-[PROPUESTA.md](PROPUESTA.md).
+razonamiento** paso a paso.
 
+- Informe del proyecto: [docs/INFORME.md](docs/INFORME.md)
+- Propuesta inicial: [PROPUESTA.md](PROPUESTA.md)
+- Estadísticas de la generación: [resultados/estadisticas.md](resultados/estadisticas.md)
+
+![Un acertijo generado en la terminal, con el razonamiento paso a paso](docs/capturas/terminal.png)
+
+## Instalación
+
+Solo hace falta [SWI-Prolog](https://www.swi-prolog.org/) 9 o superior. No
+hay otras dependencias: la exportación a HTML usa una biblioteca que ya trae
+SWI-Prolog. El proyecto se probó con SWI-Prolog 9.0.4 y, en la integración
+continua, con la última versión estable (11.0.2 en diciembre de 2026).
+
+| Sistema | Instalar SWI-Prolog |
+|---|---|
+| Ubuntu / Debian | `sudo apt install swi-prolog` |
+| Fedora | `sudo dnf install pl` |
+| Arch | `sudo pacman -S swi-prolog` |
+| macOS | `brew install swi-prolog` |
+| Windows | Instalador de https://www.swi-prolog.org/download/stable (marque la opción de añadir `swipl` al PATH) |
+
+Después:
+
+```sh
+swipl --version
+git clone https://github.com/P57749/declarativa-proyecto.git
+cd declarativa-proyecto
 ```
-EL LABORATORIO
-==============
 
-Cuatro estudiantes trabajan en cuatro computadoras colocadas en fila y
-numeradas del 1 al 4, de izquierda a derecha. Cada uno tiene un nombre, un
-lenguaje de programación favorito y una asignatura preferida distintos.
-
-Nombre: Ana, Marta, Jorge, Pablo.
-Lenguaje: Prolog, Haskell, Python, C.
-Asignatura: Lógica, Álgebra, Redes, IA.
-
-Pistas:
-  1. Quien programa en Prolog está en algún lugar a la derecha de Marta.
-  2. Quien programa en Haskell es Pablo.
-  3. Marta usa la segunda computadora.
-  ...
-
-Razonamiento paso a paso:
-   1. [fácil] Por la pista 3, Marta está en la computadora 2.
-   2. [fácil] Como Marta está en la computadora 2, nadie más de su categoría
-      puede estar allí: Ana, Jorge y Pablo no están en la computadora 2.
-   ...
-```
-
-## Requisitos
-
-- [SWI-Prolog](https://www.swi-prolog.org/) 9 o superior.
+Todos los comandos se ejecutan desde esa carpeta.
 
 ## Uso
 
+La forma que funciona en cualquier sistema es `swipl enigma.pl -- ORDEN
+[OPCIONES]`. En Linux y macOS existe además el atajo `./enigma ORDEN
+[OPCIONES]`, que hace exactamente lo mismo.
+
 ```sh
-# Generar un acertijo (opciones: todas son opcionales)
-./enigma generar --tema laboratorio --tamano 4 --categorias 3 \
-                 --dificultad media --semilla 7 --solucion --explicacion
+# Generar un acertijo (todas las opciones son opcionales)
+swipl enigma.pl -- generar --tema laboratorio --tamano 4 --categorias 3 \
+                           --dificultad media --semilla 7 --solucion --explicacion
 
 # Guardar un acertijo y resolverlo después
-./enigma generar --dificultad dificil > acertijo.txt
-./enigma resolver acertijo.txt --explicacion
+swipl enigma.pl -- generar --dificultad dificil > acertijo.txt
+swipl enigma.pl -- resolver acertijo.txt --explicacion
 
 # Resolver un acertijo escrito a mano
-./enigma resolver ejemplos/escrito_a_mano.txt --explicacion
+swipl enigma.pl -- resolver ejemplos/escrito_a_mano.txt --explicacion
 
 # Página para imprimir (la solución y el razonamiento van en otra hoja)
-./enigma generar --dificultad media --solucion --explicacion --html acertijo.html
+swipl enigma.pl -- generar --dificultad media --solucion --explicacion --html acertijo.html
 
 # Ver los temas disponibles
-./enigma temas
+swipl enigma.pl -- temas
 ```
+
+En la consola de Windows, si las tildes salen mal, ejecute antes `chcp 65001`
+para que la consola use UTF-8.
 
 | Opción | Valores | Por defecto |
 |---|---|---|
@@ -70,13 +80,21 @@ Razonamiento paso a paso:
 | `--explicacion` | muestra el razonamiento paso a paso | — |
 | `--html` | archivo donde guardar una página para imprimir | — |
 
+### Página para imprimir
+
 La página HTML contiene el enunciado, la pregunta con espacio para la
 respuesta y una tabla de trabajo para resolver con lápiz. Si se piden la
 solución o el razonamiento, van en una hoja aparte al imprimir. Al resolver
 un archivo, la página incluye siempre la solución. Hay un ejemplo en
 `ejemplos/generado_dificil.html`.
 
-`swipl enigma.pl` (sin argumentos) abre el modo interactivo:
+| Enunciado y tabla de trabajo | Razonamiento |
+|---|---|
+| ![Página HTML con el enunciado, la tabla de trabajo y la solución](docs/capturas/pagina.png) | ![Razonamiento paso a paso con la dificultad de cada paso](docs/capturas/razonamiento.png) |
+
+### Modo interactivo
+
+`swipl enigma.pl` (sin argumentos) abre el intérprete con todo cargado:
 
 ```prolog
 ?- cargar_tema(laboratorio).
@@ -88,11 +106,26 @@ un archivo, la página incluye siempre la solución. Hay un ejemplo en
                      [ana-1, luis-2, cafe-2, te-1], Ps).
 ```
 
-Pruebas:
+## Pruebas y estadísticas
 
 ```sh
+# 53 pruebas unitarias (plunit), unos 4 segundos
 swipl -g run_tests -t halt pruebas/pruebas.pl
+
+# Estadísticas de la generación (unos 5 minutos); escribe resultados/estadisticas.md
+swipl pruebas/estadisticas.pl [acertijos] [semilla]
 ```
+
+Además de casos concretos, las pruebas comprueban propiedades generales: que
+toda pista se vuelve a leer igual en todas sus redacciones, que el
+razonador nunca descarta la posición verdadera, que las pistas generadas son
+irredundantes y que un acertijo escrito y vuelto a leer es el mismo.
+
+Cada cambio que se sube a `main` se prueba automáticamente en GitHub Actions
+con la última versión estable de SWI-Prolog
+([`.github/workflows/pruebas.yml`](.github/workflows/pruebas.yml)): las
+pruebas unitarias (fallan también si aparece algún aviso al cargarlas) y la
+línea de comandos con los tres temas y todos los ejemplos.
 
 ## Cómo funciona
 
@@ -188,7 +221,7 @@ que declara el tema.
 
 ```
 enigma.pl            punto de entrada (línea de comandos y modo interactivo)
-enigma               script de ejecución
+enigma               atajo de ejecución para Linux y macOS
 src/pistas.pl        significado de las pistas y pistas posibles
 src/resolutor.pl     resolución y conteo de soluciones con CLP(FD)
 src/generador.pl     generación, unicidad, minimización y dificultad
@@ -202,4 +235,9 @@ src/texto.pl         normalización y división en palabras
 temas/               vocabularios (laboratorio, barrio, portal)
 ejemplos/            acertijos de ejemplo
 pruebas/pruebas.pl   pruebas unitarias (plunit)
+pruebas/estadisticas.pl  estadísticas reproducibles de la generación
+resultados/          resultados de las estadísticas
+docs/INFORME.md      informe del proyecto
+docs/capturas/       capturas de pantalla
+.github/workflows/   integración continua
 ```
