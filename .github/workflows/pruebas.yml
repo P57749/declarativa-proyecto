@@ -1,0 +1,47 @@
+# Ejecuta las pruebas con la última versión estable de SWI-Prolog cada vez
+# que se sube un cambio a main o se abre una solicitud de cambios.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swipl:stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión de SWI-Prolog
+        run: swipl --version
+
+      - name: Pruebas unitarias
+        shell: bash
+        run: |
+          set -o pipefail
+          swipl -g run_tests -t halt pruebas/pruebas.pl 2>&1 | tee pruebas.log
+          # Un grupo de pruebas que no carga, o un aviso al cargar, puede
+          # hacer que algunas pruebas no se ejecuten sin que nada falle.
+          if grep -qiE "warning|PL-Unit: cannot" pruebas.log; then
+            echo "::error::Hay avisos en las pruebas; revise pruebas.log"
+            exit 1
+          fi
+
+      - name: Línea de comandos
+        shell: bash
+        run: |
+          set -e
+          swipl enigma.pl -- temas
+          for tema in laboratorio barrio portal; do
+            swipl enigma.pl -- generar --tema "$tema" --tamano 5 --categorias 4 \
+              --semilla 1 --solucion --explicacion --html "/tmp/$tema.html" > "/tmp/$tema.txt"
+            swipl enigma.pl -- resolver "/tmp/$tema.txt" > "/tmp/$tema.sol"
+            grep -q "única solución" "/tmp/$tema.sol"
+            grep -q "<title>" "/tmp/$tema.html"
+          done
+          for f in ejemplos/*.txt; do
+            swipl enigma.pl -- resolver "$f"
+          done
