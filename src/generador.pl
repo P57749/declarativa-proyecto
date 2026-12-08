@@ -18,6 +18,7 @@
             elegir_categorias/3,     % +K, +N, -Categorias
             solucion_aleatoria/2,    % +Categorias, -Solucion
             pistas_verdaderas/3,     % +Categorias, +Solucion, -Pistas
+            acumular/5,              % +Dificultad, +Categorias, +Candidatas, +Pistas0, -Pistas
             minimizar/4              % +Dificultad, +Categorias, +Pistas, -Minimas
           ]).
 
@@ -125,6 +126,7 @@ pistas_verdaderas(Cats, Sol, Pistas) :-
               verdadera(P, Sol, N) ),
             Pistas).
 
+%!  acumular(+Dificultad, +Categorias, +Candidatas, +Pistas0, -Pistas) is det.
 %   Añade pistas al azar (según los pesos de la dificultad) hasta que la
 %   solución es única.
 acumular(D, Cats, Candidatas, Pistas0, Pistas) :-
